@@ -245,7 +245,7 @@ const r = await lireReglages();
         return `<label>Taille du ${echapper(k.nom.toLowerCase())} inclus<select name="${id}-taille" required><option value="">Choisir</option>${k.tailles.map((t) => `<option>${echapper(t)}</option>`).join('')}</select></label>`;
       })
       .join('');
-    const age = l.ageMin ? `<label>Date de naissance<input name="${id}-naissance" type="date" required></label><p class="aide">Réservé aux ${l.ageMin}–${l.ageMax} ans au 6 décembre 2026 (déclaratif).</p>` : '';
+    const age = l.ageMin ? `<label>Date de naissance<input name="${id}-naissance" type="date" required></label><p class="aide">Réservé aux ${l.ageMin} – ${l.ageMax}\u00a0ans au 6\u00a0décembre 2026. Pièce d’identité vérifiée à l’entrée\u00a0: si l’âge ne correspond pas, l’accès est refusé.</p>` : '';
     return `<fieldset class="titulaire" data-titulaire data-ligne="${indexLigne}" data-id="${id}">
       <legend>${echapper(l.nom)}${l.variante !== 'Unique' ? ` — ${echapper(l.variante)}` : ''} · billet ${n + 1}/${l.quantite}</legend>
       ${indexLigne === premiereLigneNominative && n === 0 ? '<button type="button" class="moi" data-moi>C’est moi : reprendre mes coordonnées</button>' : ''}
