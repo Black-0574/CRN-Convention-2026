@@ -34,9 +34,7 @@ const liensRapides = [
     </header>
 
     <div class="chat-widget__messages" id="chat-widget-messages" aria-live="polite">
-      <div class="chat-widget__message chat-widget__message--bot">
-        Bonjour, je suis NASTY&nbsp;! Je vous accueille sur le site de la Convention CRN 2026. Posez-moi vos questions sur le programme, la billetterie, les orateurs ou tout le reste — je suis là pour vous renseigner.
-      </div>
+      <div class="chat-widget__message chat-widget__message--bot">Bonjour, je suis NASTY&nbsp;! Je vous accueille sur le site de la Convention CRN 2026. Posez-moi vos questions sur les pass et les billets, le programme, les orateurs ou le paiement — je vous aide à choisir et à commander.</div>
     </div>
 
     <div class="chat-widget__quicklinks" aria-label="Accès rapide">
@@ -93,10 +91,31 @@ const liensRapides = [
 
     let history = loadHistory();
 
+    // Réponses de NASTY (30 novembre 2026) : les adresses du site deviennent des liens cliquables
+    // (vers la fiche produit à acheter, le programme…). Seules les adresses du domaine de la
+    // Convention sont rendues en lien ; le texte est inséré en nœuds texte, jamais en HTML.
+    const LIEN_SITE = /https:\/\/(?:www\.)?crn-convention2026\.events(?:\/[^\s<>"')\]]*)?/g;
+    const ajouterTexteAvecLiens = (el: HTMLElement, text: string) => {
+      let fin = 0;
+      for (const m of text.matchAll(LIEN_SITE)) {
+        const url = m[0].replace(/[.,;:!?…»]+$/, '');
+        const debut = m.index ?? 0;
+        el.append(document.createTextNode(text.slice(fin, debut)));
+        const a = document.createElement('a');
+        a.href = url;
+        a.textContent = url.replace(/^https:\/\/(?:www\.)?/, '');
+        a.className = 'chat-widget__lien';
+        el.append(a);
+        fin = debut + url.length;
+      }
+      el.append(document.createTextNode(text.slice(fin)));
+    };
+
     const renderMessage = (role: Role, text: string) => {
       const el = document.createElement('div');
       el.className = `chat-widget__message chat-widget__message--${role === 'user' ? 'user' : 'bot'}`;
-      el.textContent = text;
+      if (role === 'user') el.textContent = text;
+      else ajouterTexteAvecLiens(el, text);
       messagesEl.appendChild(el);
       messagesEl.scrollTop = messagesEl.scrollHeight;
     };
@@ -378,7 +397,9 @@ const liensRapides = [
     background: var(--crn-creme);
   }
 
-  .chat-widget__message {
+  /* Messages créés par le script (réponses, historique) : hors de la portée des styles du
+     composant, d’où :global() (sans cela, ils s’affichaient sans bulle). */
+  .chat-widget__messages :global(.chat-widget__message) {
     max-width: 85%;
     padding: 10px 14px;
     border-radius: var(--radius-card-sm);
@@ -386,22 +407,31 @@ const liensRapides = [
     line-height: 1.45;
   }
 
-  .chat-widget__message--bot {
+  .chat-widget__messages :global(.chat-widget__message--bot) {
     align-self: flex-start;
     background: var(--crn-blanc);
     border: 1px solid var(--color-border);
     color: var(--color-text);
     border-bottom-left-radius: 4px;
+    /* Retours à la ligne des réponses (étapes, comparaisons) conservés. */
+    white-space: pre-line;
+    overflow-wrap: anywhere;
   }
 
-  .chat-widget__message--user {
+  .chat-widget__messages :global(.chat-widget__lien) {
+    color: var(--crn-bleu-nuit);
+    font-weight: 700;
+    text-decoration: underline;
+  }
+
+  .chat-widget__messages :global(.chat-widget__message--user) {
     align-self: flex-end;
     background: var(--crn-bleu-nuit);
     color: var(--crn-blanc);
     border-bottom-right-radius: 4px;
   }
 
-  .chat-widget__message--typing {
+  .chat-widget__messages :global(.chat-widget__message--typing) {
     opacity: 0.7;
     font-style: italic;
   }

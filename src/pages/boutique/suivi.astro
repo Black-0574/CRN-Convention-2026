@@ -112,7 +112,7 @@ import illustrationMerci from '../../assets/images/boutique-habillage/confirmati
     if (c.codeMarchand && c.statut === 'en_attente') {
       const cm = c.codeMarchand;
       blocs.push(`<section class="bloc bloc--especes"><h2>Paiement ${echapper(cm.nom)}</h2><p class="especes__montant">${formaterXAF(c.totalXAF)}</p><ol class="etapes-ussd">${cm.etapes
-        .map((e) => `<li>${echapper(e).replace(/( : |: )(.+)$/, (_, sep, valeur) => `${sep}<strong class="valeur-ussd">${valeur}</strong>`)}</li>`)
+        .map((e) => `<li>${echapper(e).replace(/(\u00a0: |: )(.+)$/, (_, sep, valeur) => `${sep}<strong class="valeur-ussd">${valeur}</strong>`)}</li>`)
         .join('')}</ol>${cm.echeance && !cm.preuveRecue ? `<p class="aide">À régler avant le ${jourHeure.format(new Date(cm.echeance))} : passé ce délai, la commande est annulée et les places sont rendues à la vente.</p>` : ''}</section>`);
       blocs.push(`<section class="bloc"><h2>${cm.preuveRecue ? 'Preuve de paiement envoyée' : 'Envoyer ma preuve de paiement'}</h2>${
         cm.preuveRecue
