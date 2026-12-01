@@ -39,6 +39,7 @@ const rayon = rayonDe(p);
   data-rayon={rayon}
   data-recherche={texteRecherche(p)}
   data-prix={p.prixXAF ?? ''}
+  data-paliers-prix={p.paliers.length > 1 ? JSON.stringify(p.paliers) : undefined}
   data-date={dates?.premier ?? ''}
   data-ordre={p.ordre}
   hidden={masquee}
@@ -88,8 +89,8 @@ const rayon = rayonDe(p);
       <span class="billet__a-partir">À partir de</span>
       {p.prixXAF !== null ? (
         <>
-          <strong>{formaterXAF(p.prixXAF)}</strong>
-          <span class="billet__euros">{formaterEUR(p.prixXAF)}</span>
+          <strong data-prix-xaf>{formaterXAF(p.prixXAF)}</strong>
+          <span class="billet__euros" data-prix-eur>{formaterEUR(p.prixXAF)}</span>
         </>
       ) : (
         <strong>À annoncer</strong>

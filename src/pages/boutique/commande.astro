@@ -135,6 +135,7 @@ const r = await lireReglages();
         <ul data-recap-lignes></ul>
         <p class="recap__total"><span>Total</span> <strong data-recap-total></strong></p>
         <p class="aide" data-recap-euros></p>
+        <p class="recap__tarif" data-recap-tarif hidden></p>
       </aside>
     </div>
   </div>
@@ -143,7 +144,7 @@ const r = await lireReglages();
 <script>
   import { formaterEUR, formaterXAF } from '../../lib/boutique-format';
   import { API_BOUTIQUE } from '../../lib/boutique-adresse';
-  import { contientArticlesALivrer, lirePanier, type LignePanier } from '../../lib/boutique-panier';
+  import { actualiserPrixPanier, contientArticlesALivrer, lirePanier, type LignePanier } from '../../lib/boutique-panier';
 
   type Eglise = { id: number; nom: string; ville: string; pays: string; adresse: string | null; horaires: string | null; fraisXAF: number; delai: string | null };
   type Options = {
@@ -155,6 +156,9 @@ const r = await lireReglages();
   type Especes = { actif: boolean; lieu: string; horaires: string | null; delaiJours: number };
 
   const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  // Prix alignés sur le catalogue avant le récapitulatif (bascule tarifaire depuis l'ajout au
+  // panier) : le client voit le montant qui lui sera réellement demandé.
+  const prixChanges = await actualiserPrixPanier(API_BOUTIQUE);
   const panier = lirePanier();
   const erreur = $('[data-erreur]');
   const etat: { client?: Record<string, string>; numero?: string; jeton?: string; options?: Options; total?: number } = {};
@@ -173,6 +177,11 @@ const r = await lireReglages();
     $('[data-recap-euros]').textContent = `soit environ ${formaterEUR(total)} (parité fixe 1 € = 655,957 F CFA)`;
   }
   majRecap(null);
+  if (prixChanges.length) {
+    const avis = $('[data-recap-tarif]');
+    avis.textContent = `Nouveau tarif en vigueur : ${prixChanges.map((c) => `${c.nom}, ${formaterXAF(c.nouveau)} (au lieu de ${formaterXAF(c.ancien)})`).join(' ; ')}.`;
+    avis.hidden = false;
+  }
 
   const montrerErreur = (message: string | null) => {
     erreur.hidden = !message;
@@ -840,6 +849,16 @@ const r = await lireReglages();
     justify-content: space-between;
     gap: 12px;
     font-size: 16px;
+  }
+
+  .recap__tarif {
+    margin: 8px 0 0;
+    padding: 10px 12px;
+    border-left: 3px solid var(--crn-or);
+    background: var(--crn-creme);
+    color: var(--crn-noir);
+    font-size: 16px;
+    font-weight: 700;
   }
 
   .recap__total {

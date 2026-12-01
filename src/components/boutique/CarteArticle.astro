@@ -31,6 +31,7 @@ const lien = suivi ? lienProduit(p.slug, suivi) : `/boutique/produits/${p.slug}`
   data-rayon={rayonDe(p)}
   data-recherche={texteRecherche(p)}
   data-prix={p.prixXAF ?? ''}
+  data-paliers-prix={p.paliers.length > 1 ? JSON.stringify(p.paliers) : undefined}
   data-date=""
   data-ordre={p.ordre}
 >
@@ -60,7 +61,7 @@ const lien = suivi ? lienProduit(p.slug, suivi) : `/boutique/produits/${p.slug}`
       <p class="article__prix">
         {p.prixXAF !== null ? (
           <>
-            <strong>{formaterXAF(p.prixXAF)}</strong> <span class="article__euros">{formaterEUR(p.prixXAF)}</span>
+            <strong data-prix-xaf>{formaterXAF(p.prixXAF)}</strong> <span class="article__euros" data-prix-eur>{formaterEUR(p.prixXAF)}</span>
           </>
         ) : (
           <strong>À annoncer</strong>

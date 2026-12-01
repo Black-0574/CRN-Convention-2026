@@ -45,6 +45,8 @@ const pourPanier = {
   aLivrer: p.type === 'physique' || p.kit.length > 0,
   photo: p.photos[0]?.carte ?? vignetteVisuel,
   variantes: p.variantes,
+  // Paliers : le prix ajouté au panier est celui du palier en vigueur au moment de l'ajout.
+  paliers: p.paliers,
 };
 ---
 
@@ -90,11 +92,11 @@ const pourPanier = {
         <h1 class="fiche__nom">{p.nom}</h1>
         {p.badge && <span class="fiche__badge">{p.badge}</span>}
 
-        <div class="fiche__prix">
+        <div class="fiche__prix" data-paliers-prix={p.paliers.length > 1 ? JSON.stringify(p.paliers) : undefined}>
           {p.prixXAF !== null ? (
             <>
-              <strong>{formaterXAF(p.prixXAF)}</strong>
-              <span>soit {formaterEUR(p.prixXAF)}</span>
+              <strong data-prix-xaf>{formaterXAF(p.prixXAF)}</strong>
+              <span data-prix-eur data-prefixe="soit ">soit {formaterEUR(p.prixXAF)}</span>
             </>
           ) : (
             <strong>Tarif à annoncer</strong>
@@ -102,9 +104,9 @@ const pourPanier = {
         </div>
 
         {palierCourant && palierSuivant && (
-          <div class="fiche__palier">
+          <div class="fiche__palier" data-palier-fiche={palierCourant.debut}>
             <p>Tarif valable jusqu’au <strong>{dernierJour(palierCourant.fin)}</strong> inclus, puis <strong>{formaterXAF(palierSuivant.prixXAF)}</strong>.</p>
-            <CompteARebours cible={palierSuivant.debut} libelle="Avant le prochain tarif" echu="Nouveau tarif en vigueur : rechargez la page." />
+            <CompteARebours cible={palierSuivant.debut} libelle="Avant le prochain tarif" echu="Nouveau tarif en vigueur." />
           </div>
         )}
 
@@ -196,9 +198,21 @@ const pourPanier = {
 </Boutique>
 
 <script>
+  import { palierEnCours, type Palier } from '../../../lib/boutique';
   import { ajouter } from '../../../lib/boutique-panier';
+  import { prixEnVigueur } from '../../../lib/boutique-paliers';
 
   const donnees = JSON.parse(document.querySelector('[data-produit-panier]')?.textContent ?? 'null');
+
+  // Bascule tarifaire passée depuis la publication de la page (le prix affiché suit déjà, voir
+  // boutique-paliers.ts) : l'encadré « Tarif valable jusqu'au… » de l'ancien palier est retiré.
+  const encadrePalier = document.querySelector<HTMLElement>('[data-palier-fiche]');
+  const majEncadre = () => {
+    const enCours = palierEnCours(donnees?.paliers as Palier[] | undefined, new Date());
+    if (encadrePalier && enCours && enCours.debut !== encadrePalier.dataset.palierFiche) encadrePalier.hidden = true;
+  };
+  majEncadre();
+  if (encadrePalier) setInterval(majEncadre, 30_000);
   const formulaire = document.querySelector<HTMLFormElement>('[data-formulaire-achat]');
   formulaire?.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -211,7 +225,7 @@ const pourPanier = {
       slug: donnees.slug,
       nom: donnees.nom,
       variante: variante?.libelle ?? 'Unique',
-      prixXAF: donnees.prixXAF,
+      prixXAF: prixEnVigueur(donnees.paliers, donnees.prixXAF),
       quantite,
       nominatif: donnees.nominatif,
       ageMin: donnees.ageMin,
@@ -219,6 +233,7 @@ const pourPanier = {
       kitTailles: donnees.kitTailles,
       aLivrer: donnees.aLivrer,
       photo: donnees.photo,
+      paliers: donnees.paliers,
     });
     const confirmation = formulaire.querySelector('[data-confirmation]');
     if (confirmation) confirmation.textContent = `${quantite} × ${donnees.nom} ajouté${quantite > 1 ? 's' : ''} : ouverture de la commande…`;

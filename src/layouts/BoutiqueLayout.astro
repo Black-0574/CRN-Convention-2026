@@ -56,6 +56,10 @@ const titre = title === 'Accueil' ? 'La Boutique de la Convention' : `${title} �
 
 <script>
   import { nombreArticles, ouvrirPanier, surChangement } from '../lib/boutique-panier';
+  import { suivrePaliers } from '../lib/boutique-paliers';
+
+  // Prix du palier en vigueur sur les cartes et la fiche, même entre deux publications du site.
+  suivrePaliers();
 
   // Mesure (LOT A, A5) : emplacement du site d'où vient le visiteur (utm_source / utm_medium),
   // gardé pour la session et joint à la commande.
