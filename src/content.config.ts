@@ -145,7 +145,70 @@ const announcements = defineCollection({
     imageHauteur: z.number().optional(),
     vignette: z.string().optional(),
     imageAlt: z.string().optional(),
+    // Outil de rédaction (8 décembre 2026) : signature, légende et crédit, à la une, référencement,
+    // date et heure de publication (ISO, absente pour les actualités antérieures).
+    auteur: z.string().optional(),
+    fonctionAuteur: z.string().optional(),
+    legendeImage: z.string().optional(),
+    creditImage: z.string().optional(),
+    aLaUne: z.boolean().optional(),
+    seoTitre: z.string().optional(),
+    seoDescription: z.string().optional(),
+    publieLe: z.string().optional(),
+    // Vidéo de l'article (Décryptage) : simple lien https, ouvert au clic sur le visuel.
+    lienVideo: z.string().url().optional(),
   }),
 });
 
-export const collections = { settings, venues, program, speakers, artists, products, faq, announcements };
+// Galeries multimédia (8 décembre 2026) : rubrique « Multimédia » du back-office.
+const rubriqueMultimedia = z.string(); // clé de src/lib/multimedia.ts (RUBRIQUES_MULTIMEDIA)
+
+const galeriePhotos = defineCollection({
+  loader: source('galerie-photos', cms.loadGaleriePhotos),
+  schema: z.object({
+    titre: z.string(),
+    alt: z.string(),
+    legende: z.string().optional(),
+    credit: z.string().optional(),
+    date: z.string(), // AAAA-MM-JJ
+    rubrique: rubriqueMultimedia,
+    ordre: z.number().optional(),
+    vignette: z.string(),
+    grand: z.string(),
+    largeur: z.number().optional(),
+    hauteur: z.number().optional(),
+  }),
+});
+
+const galerieVideos = defineCollection({
+  loader: source('galerie-videos', cms.loadGalerieVideos),
+  schema: z.object({
+    titre: z.string(),
+    description: z.string().optional(),
+    date: z.string(),
+    rubrique: rubriqueMultimedia,
+    ordre: z.number().optional(),
+    affiche: z.string(),
+    afficheAlt: z.string().optional(),
+    fichier: z.string().optional(), // adresse du MP4 sur le back-office
+    lienExterne: z.string().optional(),
+    duree: z.string().optional(),
+  }),
+});
+
+const galerieAudios = defineCollection({
+  loader: source('galerie-audios', cms.loadGalerieAudios),
+  schema: z.object({
+    titre: z.string(),
+    description: z.string().optional(),
+    date: z.string(),
+    rubrique: rubriqueMultimedia,
+    ordre: z.number().optional(),
+    fichier: z.string(),
+    type: z.string().optional(),
+    intervenants: z.array(z.string()).default([]),
+    duree: z.string().optional(),
+  }),
+});
+
+export const collections = { settings, venues, program, speakers, artists, products, faq, announcements, galeriePhotos, galerieVideos, galerieAudios };

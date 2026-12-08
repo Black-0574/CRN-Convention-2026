@@ -23,6 +23,11 @@ export interface AnnonceAPublier {
   /** Fichier de public/actualites/ (WebP) ; facultatif (articles des jours 1 à 3 : visuels ajoutés ensuite). */
   visuel?: string;
   imageAlt?: string;
+  /** Outil de rédaction (8 décembre 2026) : titre de référencement, légende, crédit, lien de la vidéo. */
+  seoTitre?: string;
+  legendeImage?: string;
+  creditImage?: string;
+  lienVideo?: string;
 }
 
 export async function publierAnnonceUneFois(payload: Payload, a: AnnonceAPublier): Promise<boolean> {
@@ -45,7 +50,8 @@ export async function publierAnnonceUneFois(payload: Payload, a: AnnonceAPublier
   const { visuel: _visuel, imageAlt: _alt, ...champs } = a;
   await payload.create({
     collection: 'announcements',
-    data: { ...champs, ordre: premier ? Number(premier.ordre) - 1 : 0, image, actif: true } as never,
+    // Statut « Publié » (outil de rédaction du 8 décembre 2026) ; sans heure de publication connue.
+    data: { ...champs, ordre: premier ? Number(premier.ordre) - 1 : 0, image, actif: true, statut: 'publie' } as never,
   });
   payload.logger.info(`Actualité « ${a.titre} » publiée.`);
   return true;

@@ -1,0 +1,71 @@
+---
+/*
+  Encart d'attente d'une galerie vide (M-01), repris des pages Multimédia d'origine : affiché tant
+  que la rubrique correspondante du back-office ne contient aucun élément publié.
+*/
+import { Image } from 'astro:assets';
+import Icon, { type IconName } from '../shared/Icon.astro';
+import imageAttente from '../../assets/images/accueil/galeries-attente.webp';
+
+interface Props {
+  icone: IconName;
+  texte: string;
+}
+const { icone, texte } = Astro.props;
+---
+<div class="placeholder" data-reveal>
+  <div class="placeholder__visuel">
+    <Image src={imageAttente} alt="" widths={[400, 640, 900]} sizes="(min-width: 768px) 600px, 92vw" loading="lazy" />
+  </div>
+  <span class="placeholder__icon"><Icon name={icone} size={28} /></span>
+  <p>{texte}</p>
+</div>
+
+<style>
+  .placeholder__visuel {
+    align-self: stretch;
+    aspect-ratio: 16 / 9;
+    margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) 0;
+    overflow: hidden;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    border-bottom: 2px solid var(--crn-or);
+  }
+
+  .placeholder__visuel img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    max-width: 60ch;
+    padding: var(--space-3);
+    background: var(--color-bg-alt);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    border-top: 3px solid var(--crn-or);
+    box-shadow: var(--shadow-card);
+  }
+
+  .placeholder__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--crn-creme);
+    border: 1.5px solid var(--crn-or);
+    color: var(--crn-bleu-nuit);
+  }
+
+  .placeholder p {
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+</style>

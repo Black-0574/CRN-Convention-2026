@@ -18,7 +18,8 @@ les sessions de travail sur ce dépôt.
 4. **Aucun visage généré par IA.** Photos réelles uniquement ; cadre neutre marqué si la photo manque.
    Dérogations validées par le Commanditaire, et elles seules : visuels des plateformes « Femme de
    Foi — Live » et « J'ai soif » (`src/lib/visuels-plateformes.ts`) ; visuel de l'actualité « Appel
-   à candidatures — équipe médias » (13 novembre 2026). Détail dans `docs/conformite.md`.
+   à candidatures — équipe médias » (13 novembre 2026) ; visuel de l'actualité « Le Décryptage de la
+   Convention », édition n° 1 (8 décembre 2026). Détail dans `docs/conformite.md`.
 5. **Chaque exigence implémentée est référencée** par son identifiant (F-CNV-xxx, NF-CNV-xxx,
    SEC-CNV-xxx, INT-CNV-xxx) dans le code ou les tests concernés.
 6. **`docs/conformite.md` est tenu à jour** : tableau exigence → lot → statut → preuve (test ou capture).

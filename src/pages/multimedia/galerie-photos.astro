@@ -1,16 +1,27 @@
 ---
-import { Image } from 'astro:assets';
+/*
+  Galerie photos (8 décembre 2026) : photos de la rubrique « Multimédia › Photos » du back-office.
+  Grille de vignettes filtrable par rubrique ; visionneuse en <dialog> natif (focus piégé par le
+  navigateur), précédent / suivant au toucher, aux flèches du clavier et au balayage. Aucun
+  défilement automatique (CLAUDE.md, règle n° 10). Galerie vide : encart « à venir ».
+*/
+import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Section from '../../components/shared/Section.astro';
 import PageHero from '../../components/shared/PageHero.astro';
-import imageHeros from '../../assets/images/heros/galerie-photos.webp';
 import Icon from '../../components/shared/Icon.astro';
-import imageAttente from '../../assets/images/accueil/galeries-attente.webp';
+import AttenteGalerie from '../../components/multimedia/AttenteGalerie.astro';
+import FiltresRubriques from '../../components/multimedia/FiltresRubriques.astro';
+import imageHeros from '../../assets/images/heros/galerie-photos.webp';
+import { dateGalerie, libelleRubrique, rubriquesPresentes, trierGalerie } from '../../lib/multimedia';
+
+const photos = trierGalerie(await getCollection('galeriePhotos'));
+const rubriques = rubriquesPresentes(photos.map((p) => p.data));
 ---
 
 <BaseLayout
   title="Galerie photos"
-  description="Les photos de la Convention CRN 2026 seront publiées ici après l'évènement."
+  description="Les photos de la Convention CRN 2026 : action sociale, cultes, plénières, Académie et temps forts."
 >
   <PageHero
     eyebrow="Multimédia"
@@ -20,65 +31,293 @@ import imageAttente from '../../assets/images/accueil/galeries-attente.webp';
   />
 
   <Section tone="default" ariaLabel="Galerie photos">
-    <div class="placeholder" data-reveal>
-      <!-- M-01 : état d’attente des galeries, image décorative. -->
-      <div class="placeholder__visuel">
-        <Image src={imageAttente} alt="" widths={[400, 640, 900]} sizes="(min-width: 768px) 600px, 92vw" loading="lazy" />
-      </div>
-      <span class="placeholder__icon"><Icon name="camera" size={28} /></span>
-      <p>
-        Les photos de la Convention CRN 2026 (temps forts, enseignements, moments marquants) seront
-        publiées sur cette page après l'évènement (6 – 13 décembre 2026).
-      </p>
-    </div>
+    {photos.length === 0 ? (
+      <AttenteGalerie
+        icone="camera"
+        texte="Les photos de la Convention CRN 2026 (temps forts, enseignements, moments marquants) seront publiées sur cette page au fil de l’évènement (6 – 13 décembre 2026)."
+      />
+    ) : (
+      <>
+        <FiltresRubriques rubriques={rubriques} cible="grille-photos" nom="photos" />
+        <ul class="grille" id="grille-photos">
+          {photos.map((p, i) => (
+            <li data-rubrique={p.data.rubrique}>
+              <button
+                type="button"
+                class="vignette"
+                data-photo={i}
+                data-grand={p.data.grand}
+                data-largeur={p.data.largeur}
+                data-hauteur={p.data.hauteur}
+                data-alt={p.data.alt}
+                data-titre={p.data.titre}
+                data-legende={p.data.legende ?? ''}
+                data-credit={p.data.credit ?? ''}
+                data-infos={`${libelleRubrique(p.data.rubrique)} · ${dateGalerie(p.data.date)}`}
+                aria-label={`Agrandir la photo : ${p.data.titre}`}
+              >
+                <img src={p.data.vignette} alt={p.data.alt} width="640" height="480" loading={i < 6 ? 'eager' : 'lazy'} decoding="async" />
+                <span class="vignette__texte">
+                  <span class="vignette__titre">{p.data.titre}</span>
+                  <span class="vignette__infos">{libelleRubrique(p.data.rubrique)} · {dateGalerie(p.data.date)}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        <dialog class="visionneuse" aria-label="Visionneuse de photos" data-visionneuse>
+          <div class="visionneuse__barre">
+            <p class="visionneuse__compteur" aria-live="polite" data-compteur></p>
+            <button type="button" class="visionneuse__bouton" data-fermer aria-label="Fermer la visionneuse"><Icon name="x" size={22} /></button>
+          </div>
+          <figure class="visionneuse__figure">
+            <div class="visionneuse__cadre" data-cadre>
+              <img class="visionneuse__image" alt="" data-image />
+            </div>
+            <figcaption class="visionneuse__legende">
+              <strong data-titre></strong>
+              <span data-texte></span>
+              <span class="visionneuse__infos" data-infos></span>
+            </figcaption>
+          </figure>
+          <div class="visionneuse__navigation">
+            <button type="button" class="visionneuse__bouton" data-precedente aria-label="Photo précédente"><Icon name="arrow-left" size={22} /></button>
+            <button type="button" class="visionneuse__bouton" data-suivante aria-label="Photo suivante"><Icon name="arrow-right" size={22} /></button>
+          </div>
+        </dialog>
+      </>
+    )}
   </Section>
 </BaseLayout>
 
+<script>
+  const dialogue = document.querySelector<HTMLDialogElement>('[data-visionneuse]');
+  const grille = document.getElementById('grille-photos');
+  if (dialogue && grille) {
+    const image = dialogue.querySelector<HTMLImageElement>('[data-image]')!;
+    const titre = dialogue.querySelector<HTMLElement>('[data-titre]')!;
+    const texte = dialogue.querySelector<HTMLElement>('[data-texte]')!;
+    const infos = dialogue.querySelector<HTMLElement>('[data-infos]')!;
+    const compteur = dialogue.querySelector<HTMLElement>('[data-compteur]')!;
+    let liste: HTMLButtonElement[] = [];
+    let position = 0;
+    let declencheur: HTMLButtonElement | null = null;
+
+    // Photos visibles (filtre de rubrique appliqué), dans l'ordre de la grille.
+    const visibles = () => [...grille.querySelectorAll<HTMLButtonElement>('[data-photo]')].filter((b) => !b.closest('li')?.hidden);
+
+    const montrer = (i: number) => {
+      if (!liste.length) return;
+      position = (i + liste.length) % liste.length;
+      const b = liste[position]!;
+      image.src = b.dataset.grand ?? '';
+      image.alt = b.dataset.alt ?? '';
+      if (b.dataset.largeur && b.dataset.hauteur) {
+        image.width = Number(b.dataset.largeur);
+        image.height = Number(b.dataset.hauteur);
+      }
+      titre.textContent = b.dataset.titre ?? '';
+      const legende = [b.dataset.legende, b.dataset.credit ? `Photo\u00a0: ${b.dataset.credit}` : ''].filter(Boolean).join(' — ');
+      texte.textContent = legende;
+      texte.hidden = !legende;
+      infos.textContent = b.dataset.infos ?? '';
+      compteur.textContent = `Photo ${position + 1} sur ${liste.length}`;
+      // Photo suivante préchargée : le passage est immédiat, même en 3G.
+      const suivante = liste[(position + 1) % liste.length];
+      if (suivante?.dataset.grand) new Image().src = suivante.dataset.grand;
+    };
+
+    grille.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-photo]');
+      if (!b) return;
+      declencheur = b;
+      liste = visibles();
+      dialogue.showModal();
+      montrer(liste.indexOf(b));
+    });
+    dialogue.querySelector('[data-precedente]')!.addEventListener('click', () => montrer(position - 1));
+    dialogue.querySelector('[data-suivante]')!.addEventListener('click', () => montrer(position + 1));
+    dialogue.querySelector('[data-fermer]')!.addEventListener('click', () => dialogue.close());
+    dialogue.addEventListener('close', () => {
+      image.removeAttribute('src');
+      declencheur?.focus();
+    });
+    dialogue.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') montrer(position - 1);
+      if (e.key === 'ArrowRight') montrer(position + 1);
+    });
+    // Clic sur le fond (hors image et commandes) : fermeture.
+    dialogue.addEventListener('click', (e) => {
+      if (e.target === dialogue) dialogue.close();
+    });
+    // Balayage horizontal sur l'image (téléphone).
+    let departX: number | null = null;
+    const cadre = dialogue.querySelector<HTMLElement>('[data-cadre]')!;
+    cadre.addEventListener('pointerdown', (e) => (departX = e.clientX));
+    cadre.addEventListener('pointerup', (e) => {
+      if (departX === null) return;
+      const ecart = e.clientX - departX;
+      departX = null;
+      if (Math.abs(ecart) > 50) montrer(position + (ecart < 0 ? 1 : -1));
+    });
+  }
+</script>
+
 <style>
-  .placeholder__visuel {
-    align-self: stretch;
-    aspect-ratio: 16 / 9;
-    margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) 0;
-    overflow: hidden;
-    border-radius: var(--radius-card) var(--radius-card) 0 0;
-    border-bottom: 2px solid var(--crn-or);
+  .grille {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
-  .placeholder__visuel img {
+  .vignette {
+    position: relative;
     display: block;
     width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .placeholder {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-2);
-    max-width: 60ch;
-    padding: var(--space-3);
-    background: var(--color-bg-alt);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
-    border-top: 3px solid var(--crn-or);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-card-sm);
+    overflow: hidden;
+    background: var(--crn-bleu-nuit-profond);
+    cursor: zoom-in;
     box-shadow: var(--shadow-card);
   }
 
-  .placeholder__icon {
+  .vignette img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    transition: transform var(--transition-standard);
+  }
+
+  .vignette:hover img {
+    transform: scale(1.03);
+  }
+
+  .vignette:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+
+  .vignette__texte {
+    position: absolute;
+    inset: auto 0 0 0;
+    display: grid;
+    gap: 2px;
+    padding: 40px 16px 14px;
+    text-align: left;
+    color: var(--crn-blanc);
+    background: linear-gradient(to top, rgba(22, 36, 74, 0.92), rgba(22, 36, 74, 0));
+  }
+
+  .vignette__titre {
+    font-family: var(--font-titrage);
+    font-weight: 700;
+    font-size: var(--text-s);
+    line-height: 1.25;
+  }
+
+  .vignette__infos {
+    font-size: var(--text-s);
+  }
+
+  .visionneuse {
+    width: min(100vw, 1200px);
+    max-width: 100vw;
+    max-height: 100dvh;
+    margin: auto;
+    padding: var(--space-2);
+    border: 0;
+    border-radius: var(--radius-card-sm);
+    background: var(--crn-bleu-nuit-profond);
+    color: var(--crn-blanc);
+  }
+
+  .visionneuse::backdrop {
+    background: rgba(16, 16, 16, 0.85);
+  }
+
+  .visionneuse__barre,
+  .visionneuse__navigation {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .visionneuse__compteur {
+    margin: 0;
+    font-size: var(--text-s);
+  }
+
+  .visionneuse__bouton {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 64px;
-    height: 64px;
+    width: var(--tap-target-min);
+    height: var(--tap-target-min);
+    border: 1.5px solid rgba(255, 255, 255, 0.5);
     border-radius: 50%;
-    background: var(--crn-creme);
-    border: 1.5px solid var(--crn-or);
-    color: var(--crn-bleu-nuit);
+    background: transparent;
+    color: var(--crn-blanc);
+    cursor: pointer;
   }
 
-  .placeholder p {
-    margin: 0;
-    color: var(--color-text-muted);
+  .visionneuse__bouton:hover,
+  .visionneuse__bouton:focus-visible {
+    border-color: var(--crn-or);
+    outline: none;
+  }
+
+  .visionneuse__figure {
+    margin: var(--space-2) 0;
+  }
+
+  .visionneuse__cadre {
+    display: flex;
+    justify-content: center;
+    touch-action: pan-y;
+  }
+
+  .visionneuse__image {
+    display: block;
+    max-width: 100%;
+    max-height: 68dvh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    user-select: none;
+  }
+
+  .visionneuse__legende {
+    display: grid;
+    gap: 4px;
+    margin-top: var(--space-2);
+    font-size: var(--text-s);
+  }
+
+  .visionneuse__legende strong {
+    font-family: var(--font-titrage);
+    font-size: var(--text-p);
+  }
+
+  .visionneuse__infos {
+    color: var(--crn-gris-clair);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vignette img {
+      transition: none;
+    }
+
+    .vignette:hover img {
+      transform: none;
+    }
   }
 </style>

@@ -30,6 +30,10 @@ export function demarrerTachesPlanifiees(payload: Payload): void {
       .catch((e) => payload.logger.error(`Bascules tarifaires : ${(e as Error).message}`))
       .finally(() => (depuis = maintenant));
   }, 60_000).unref();
+  // Articles programmés (8 décembre 2026) : publiés à l'heure prévue, puis site republié.
+  setInterval(() => {
+    publierArticlesProgrammes(payload).catch((e) => payload.logger.error(`Articles programmés : ${(e as Error).message}`));
+  }, 60_000).unref();
   // SasPay recommande de relire le statut en filet de sécurité (webhook perdu ou pas encore
   // configuré) : commandes SasPay en attente relues toutes les 2 minutes.
   if (process.env.PAIEMENT_PRESTATAIRE === 'saspay') {
@@ -39,6 +43,26 @@ export function demarrerTachesPlanifiees(payload: Payload): void {
         .catch((e) => payload.logger.error(`Réconciliation SasPay : ${(e as Error).message}`));
     }, 120_000).unref();
   }
+}
+
+/**
+ * Articles programmés arrivés à échéance : statut « Publié » (le hook de la collection aligne
+ * `actif` et la date affichée), puis republication du site statique.
+ */
+export async function publierArticlesProgrammes(payload: Payload, maintenant = new Date()): Promise<string[]> {
+  const { docs } = await payload.find({
+    collection: 'announcements',
+    where: { statut: { equals: 'programme' }, publieLe: { less_than_equal: maintenant.toISOString() } },
+    depth: 0,
+    limit: 50,
+    pagination: false,
+  });
+  for (const a of docs) await payload.update({ collection: 'announcements', id: a.id, data: { statut: 'publie' } });
+  if (docs.length) {
+    payload.logger.info(`Articles programmés publiés : ${docs.map((a) => a.titre).join(' ; ')}.`);
+    scheduleSiteRebuild(payload, 'articles programmés publiés');
+  }
+  return docs.map((a) => a.titre);
 }
 
 /** Republie le site si un palier de prix d'un produit actif a commencé dans ]depuis, maintenant]. */

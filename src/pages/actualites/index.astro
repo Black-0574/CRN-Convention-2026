@@ -6,15 +6,19 @@ import PageHero from '../../components/shared/PageHero.astro';
 import imageHeros from '../../assets/images/heros/actualites.webp';
 import AnnouncementCard from '../../components/shared/AnnouncementCard.astro';
 import Icon from '../../components/shared/Icon.astro';
-import { getAnnonceMeta } from '../../lib/announcements';
+import { articleALaUne, getAnnonceMeta, lienArticle, tempsLecture } from '../../lib/announcements';
 
 const annonces = (await getCollection('announcements')).sort((a, b) => a.data.ordre - b.data.ordre);
 
 const formatDate = (iso: string) =>
   new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso));
 
-const items = annonces.map((a) => ({ ...a, meta: getAnnonceMeta(a.id, a.data) }));
-const categories = [...new Set(items.map((a) => a.meta.categorie))];
+// Article « À la une » (8 décembre 2026) : en grand en tête, puis retiré de la grille.
+const une = articleALaUne(annonces);
+const uneMeta = une ? getAnnonceMeta(une.id, une.data) : undefined;
+const items = annonces.filter((a) => a !== une).map((a) => ({ ...a, meta: getAnnonceMeta(a.id, a.data) }));
+// Rubriques de toutes les actualités, article « À la une » compris (filtre Décryptage, 8 décembre 2026).
+const categories = [...new Set([...(uneMeta ? [uneMeta.categorie] : []), ...items.map((a) => a.meta.categorie)])];
 ---
 
 <BaseLayout
@@ -29,8 +33,30 @@ const categories = [...new Set(items.map((a) => a.meta.categorie))];
     image={imageHeros}
   />
 
+  {une && uneMeta && (
+    <Section tone="default" ariaLabel="À la une">
+      <article class:list={['une', { 'une--sans-visuel': !une.data.image }]} id="actualites-une" data-categorie={uneMeta.categorie}>
+        {une.data.image && (
+          <a class="une__visuel" href={lienArticle(une.id)} tabindex="-1" aria-hidden="true">
+            <img src={une.data.image} alt="" width={une.data.imageLargeur} height={une.data.imageHauteur} decoding="async" />
+          </a>
+        )}
+        <div class="une__texte">
+          <p class="une__surtitre"><span class="une__badge">À la une</span> {uneMeta.categorie}</p>
+          <h2 class="une__titre"><a href={lienArticle(une.id)}>{une.data.titre}</a></h2>
+          <p class="une__chapo">{une.data.texte}</p>
+          <p class="une__meta">
+            {une.data.auteur ? <>Par <strong>{une.data.auteur}</strong> · </> : null}
+            <time datetime={une.data.date}>{formatDate(une.data.date)}</time> · {tempsLecture(une.data.texte, une.data.article)} min de lecture
+          </p>
+          <a class="button button--primary" href={lienArticle(une.id)}>Lire l’article <Icon name="arrow-right" size={16} /></a>
+        </div>
+      </article>
+    </Section>
+  )}
+
   <Section tone="default" ariaLabel="Actualités">
-    {items.length === 0 ? (
+    {items.length === 0 && !une ? (
       <p class="actualites-empty">Aucune actualité pour le moment.</p>
     ) : (
       <>
@@ -95,6 +121,9 @@ const categories = [...new Set(items.map((a) => a.meta.categorie))];
 
     if (searchInput && filterGroup && grid && noResult) {
       const cards = [...grid.querySelectorAll<HTMLElement>('.announcement-card')];
+      // L'article « À la une » suit les mêmes filtres : sa section est masquée s'il ne correspond pas.
+      const une = document.getElementById('actualites-une');
+      const sectionUne = une?.closest<HTMLElement>('section');
       let activeFilter = 'toutes';
 
       const applyFilters = () => {
@@ -107,6 +136,13 @@ const categories = [...new Set(items.map((a) => a.meta.categorie))];
           card.style.display = visible ? '' : 'none';
           if (visible) visibleCount += 1;
         });
+        if (une && sectionUne) {
+          const visible =
+            (activeFilter === 'toutes' || une.dataset.categorie === activeFilter) &&
+            (term.length === 0 || Boolean(une.textContent?.toLowerCase().includes(term)));
+          sectionUne.hidden = !visible;
+          if (visible) visibleCount += 1;
+        }
         noResult.hidden = visibleCount > 0;
       };
 
@@ -125,6 +161,84 @@ const categories = [...new Set(items.map((a) => a.meta.categorie))];
 </BaseLayout>
 
 <style>
+  .une {
+    display: grid;
+    gap: var(--space-3);
+    align-items: center;
+  }
+
+  .une__visuel img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--radius-card-sm);
+  }
+
+  .une__surtitre {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 var(--space-1);
+    color: var(--crn-bleu-nuit);
+    font-weight: 700;
+    font-size: var(--text-s);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* Badge or foncé : texte bleu nuit sur or (jamais de blanc sur or). */
+  .une__badge {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--crn-or);
+    color: var(--crn-bleu-nuit);
+  }
+
+  .une__titre {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-h2-mobile);
+    line-height: 1.15;
+  }
+
+  .une__titre a {
+    color: var(--crn-bleu-nuit);
+    text-decoration: none;
+  }
+
+  .une__titre a:hover,
+  .une__titre a:focus-visible {
+    text-decoration: underline;
+    text-decoration-color: var(--crn-or);
+    text-underline-offset: 6px;
+  }
+
+  .une__chapo {
+    margin: 0 0 var(--space-2);
+    font-family: var(--font-titrage);
+    font-size: var(--text-p);
+    line-height: 1.5;
+  }
+
+  .une__meta {
+    margin: 0 0 var(--space-3);
+    color: var(--color-text-muted);
+    font-size: var(--text-s);
+  }
+
+  @media (min-width: 900px) {
+    .une:not(.une--sans-visuel) {
+      grid-template-columns: 7fr 5fr;
+      gap: var(--space-6);
+    }
+
+    .une__titre {
+      font-size: var(--text-h1-mobile);
+    }
+  }
+
   .actualites-empty {
     color: var(--color-text-muted);
     font-style: italic;

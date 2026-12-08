@@ -151,6 +151,10 @@ export async function donneesTableau(payload: Payload, role: Role): Promise<Donn
     { slug: 'program-days', libelle: 'Jours de programme', titre: 'label' },
     { slug: 'faq', libelle: 'Questions de la FAQ', titre: 'question' },
     { slug: 'media', libelle: 'Médias', titre: 'filename' },
+    // Multimédia (8 décembre 2026)
+    { slug: 'galerie-photos', libelle: 'Photos (galerie)', titre: 'titre' },
+    { slug: 'galerie-videos', libelle: 'Vidéos (galerie)', titre: 'titre' },
+    { slug: 'galerie-audios', libelle: 'Audios (galerie)', titre: 'titre' },
   ] as const;
   const contenu = voitContenu
     ? await Promise.all(

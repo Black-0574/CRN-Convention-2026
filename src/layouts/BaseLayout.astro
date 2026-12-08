@@ -13,8 +13,13 @@ interface Props {
   title: string;
   description: string;
   transparentHeader?: boolean;
+  /** Image de partage propre à la page (article), servie par le site ; sinon l'image générale. */
+  image?: { url: string; largeur?: number; hauteur?: number; alt?: string };
+  /** Page article (8 décembre 2026) : og:type « article », date, rubrique, auteur, données structurées. */
+  article?: { publieLe?: string; rubrique?: string; auteur?: string };
+  jsonLd?: Record<string, unknown>;
 }
-const { title, description, transparentHeader = false } = Astro.props;
+const { title, description, transparentHeader = false, image, article, jsonLd } = Astro.props;
 
 const settings = await getEntry('settings', 'etat-convention');
 const bandeau = settings?.data.bandeau;
@@ -35,15 +40,31 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 
     <meta property="og:title" content={`${title} · Convention CRN 2026`} />
     <meta property="og:description" content={description} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={article ? 'article' : 'website'} />
+    {article?.publieLe && <meta property="article:published_time" content={article.publieLe} />}
+    {article?.rubrique && <meta property="article:section" content={article.rubrique} />}
+    {article?.auteur && <meta name="author" content={article.auteur} />}
     <meta property="og:url" content={canonicalURL} />
     <!-- Image de partage (G-01 du document d'habillage), servie par le site lui-même. -->
-    <meta property="og:image" content={new URL('/og-image.jpg', Astro.site)} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Convention CRN 2026 : billet, pupitre, action sociale et programme" />
+    {image ? (
+      <>
+        <meta property="og:image" content={new URL(image.url, Astro.site)} />
+        {image.largeur && <meta property="og:image:width" content={String(image.largeur)} />}
+        {image.hauteur && <meta property="og:image:height" content={String(image.hauteur)} />}
+        {image.alt && <meta property="og:image:alt" content={image.alt} />}
+        <meta name="twitter:image" content={new URL(image.url, Astro.site)} />
+      </>
+    ) : (
+      <>
+        <meta property="og:image" content={new URL('/og-image.jpg', Astro.site)} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="Convention CRN 2026 : billet, pupitre, action sociale et programme" />
+        <meta name="twitter:image" content={new URL('/og-image.jpg', Astro.site)} />
+      </>
+    )}
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content={new URL('/og-image.jpg', Astro.site)} />
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />}
 
     <!-- Aucune police ni script tiers : tout est auto-hébergé (NF-CNV-001). -->
   </head>

@@ -229,9 +229,17 @@ async function visuelActualite(image: unknown): Promise<Obj> {
   return { image: publie, imageLargeur: width, imageHauteur: height, vignette, imageAlt: typeof media.alt === 'string' ? media.alt : undefined };
 }
 
+/**
+ * Article visible sur le site (outil de rédaction, 8 décembre 2026) : « Publié », ou « Programmé »
+ * dont l'heure est passée au moment du build (la tâche du back-office le passera « Publié »).
+ * Statut absent (actualité antérieure à l'outil) : visible.
+ */
+const estPublie = (d: Doc, maintenant = Date.now()) =>
+  !d.statut || d.statut === 'publie' || (d.statut === 'programme' && typeof d.publieLe === 'string' && Date.parse(d.publieLe) <= maintenant);
+
 export async function loadAnnouncements(): Promise<Entry[]> {
   return Promise.all(
-    (await list('announcements')).map(async (d) =>
+    (await list('announcements')).filter((d) => estPublie(d)).map(async (d) =>
       compact({
         id: String(d.slug || d.id),
         titre: d.titre,
@@ -243,8 +251,108 @@ export async function loadAnnouncements(): Promise<Entry[]> {
         lienHref: d.lienHref,
         lienLabel: d.lienLabel,
         article: d.article || undefined,
+        auteur: d.auteur || undefined,
+        fonctionAuteur: d.fonctionAuteur || undefined,
+        legendeImage: d.legendeImage || undefined,
+        creditImage: d.creditImage || undefined,
+        lienVideo: typeof d.lienVideo === 'string' && /^https:\/\//.test(d.lienVideo) ? d.lienVideo : undefined,
+        aLaUne: d.aLaUne === true ? true : undefined,
+        seoTitre: d.seoTitre || undefined,
+        seoDescription: d.seoDescription || undefined,
+        publieLe: typeof d.publieLe === 'string' && d.publieLe ? librevilleDateTime(d.publieLe) : undefined,
         ...(await visuelActualite(d.image)),
       }),
     ),
+  );
+}
+
+// ——— Galeries multimédia (8 décembre 2026) ———
+// Photos téléchargées au build (vignette et grande image, servies par le site) ; vidéos et audios
+// lus depuis le back-office (notre domaine, lecture par plages d'octets), jamais copiés dans le site
+// statique ; affiches des vidéos téléchargées. Avant le déploiement du back-office qui crée ces
+// rubriques, l'API répond 404 : galerie vide (encart « à venir »), le build ne s'arrête pas.
+
+async function listeGalerie(slug: string): Promise<Doc[]> {
+  try {
+    return await list(slug);
+  } catch (e) {
+    if (/HTTP 404/.test((e as Error).message)) {
+      console.warn(`Back-office : rubrique ${slug} absente, galerie vide.`);
+      return [];
+    }
+    throw e;
+  }
+}
+
+/** Adresse absolue d'un fichier du back-office (« /api/… » → « https://admin…/api/… »). */
+const adresseBackOffice = (chemin: unknown) => (typeof chemin === 'string' && chemin ? new URL(chemin, `${API_URL}/`).toString() : undefined);
+
+async function telecharger(chemin: unknown): Promise<string | undefined> {
+  const url = adresseBackOffice(chemin);
+  if (!url) return undefined;
+  if (!photoCache.has(url)) photoCache.set(url, downloadPhoto(url));
+  return photoCache.get(url);
+}
+
+const tailleUrl = (doc: unknown, taille: string) => obj(obj(obj(doc).sizes)[taille]).url;
+
+export async function loadGaleriePhotos(): Promise<Entry[]> {
+  return Promise.all(
+    (await listeGalerie('galerie-photos')).map(async (d) => {
+      const grand = obj(obj(d.sizes).grand);
+      return compact({
+        id: String(d.id),
+        titre: d.titre,
+        alt: d.alt,
+        legende: d.legende || undefined,
+        credit: d.credit || undefined,
+        date: librevilleDay(d.date),
+        rubrique: d.rubrique,
+        ordre: typeof d.ordre === 'number' ? d.ordre : undefined,
+        vignette: await telecharger(tailleUrl(d, 'vignette') || d.url),
+        grand: await telecharger(grand.url || d.url),
+        largeur: (grand.width as number | undefined) ?? (d.width as number | undefined),
+        hauteur: (grand.height as number | undefined) ?? (d.height as number | undefined),
+      });
+    }),
+  );
+}
+
+export async function loadGalerieVideos(): Promise<Entry[]> {
+  return Promise.all(
+    (await listeGalerie('galerie-videos')).map(async (d) => {
+      const affiche = obj(d.affiche);
+      const fichier = obj(d.fichier);
+      return compact({
+        id: String(d.id),
+        titre: d.titre,
+        description: d.description || undefined,
+        date: librevilleDay(d.date),
+        rubrique: d.rubrique,
+        ordre: typeof d.ordre === 'number' ? d.ordre : undefined,
+        affiche: await telecharger(tailleUrl(affiche, 'fiche') || affiche.url),
+        afficheAlt: typeof affiche.alt === 'string' && affiche.alt ? affiche.alt : undefined,
+        fichier: adresseBackOffice(fichier.url),
+        lienExterne: typeof d.lienExterne === 'string' && d.lienExterne.trim() ? d.lienExterne.trim() : undefined,
+        duree: d.duree || undefined,
+      });
+    }),
+  );
+}
+
+export async function loadGalerieAudios(): Promise<Entry[]> {
+  return (await listeGalerie('galerie-audios')).map((d) =>
+    compact({
+      id: String(d.id),
+      titre: d.titre,
+      description: d.description || undefined,
+      date: librevilleDay(d.date),
+      rubrique: d.rubrique,
+      ordre: typeof d.ordre === 'number' ? d.ordre : undefined,
+      fichier: adresseBackOffice(d.url),
+      type: typeof d.mimeType === 'string' ? d.mimeType : undefined,
+      intervenants: (Array.isArray(d.intervenants) ? d.intervenants : []).map((i) => obj(i).nom).filter((n): n is string => typeof n === 'string'),
+      duree: d.duree || undefined,
+    }),
   );
 }

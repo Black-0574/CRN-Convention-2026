@@ -66,3 +66,56 @@ export const blocsArticle = (article: string): BlocArticle[] =>
     .map((b) => b.trim())
     .filter(Boolean)
     .map(bloc);
+
+// ——— Page article « site d'information » (8 décembre 2026) ———
+
+/** Morceaux d'un texte : **gras**, [lien](https://… ou /…) et adresses web nues, le reste en clair. */
+export type MorceauTexte = { type: 'texte' | 'gras'; texte: string } | { type: 'lien'; texte: string; lien: string };
+
+export function morceauxTexte(texte: string): MorceauTexte[] {
+  const resultat: MorceauTexte[] = [];
+  const motif = /\*\*([^*]+)\*\*|\[([^\]]+)\]\(((?:\/|https:\/\/)[^)\s]*)\)|(https?:\/\/[^\s]+?)(?=[.,;:!?)]?(?:\s|$))/g;
+  let fin = 0;
+  for (const m of texte.matchAll(motif)) {
+    const debut = m.index ?? 0;
+    if (debut > fin) resultat.push({ type: 'texte', texte: texte.slice(fin, debut) });
+    if (m[1]) resultat.push({ type: 'gras', texte: m[1] });
+    else if (m[2] && m[3]) resultat.push({ type: 'lien', texte: m[2], lien: m[3] });
+    else if (m[4]) resultat.push({ type: 'lien', texte: m[4].replace(/^https?:\/\//, ''), lien: m[4] });
+    fin = debut + m[0].length;
+  }
+  if (fin < texte.length) resultat.push({ type: 'texte', texte: texte.slice(fin) });
+  return resultat;
+}
+
+/** Temps de lecture en minutes (230 mots par minute, au moins 1). */
+export function tempsLecture(...textes: (string | undefined)[]): number {
+  const mots = textes.join(' ').split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.round(mots / 230));
+}
+
+type ArticleListe = { id: string; data: { ordre: number; article?: string; categorie?: string } };
+
+/**
+ * « À lire aussi » : d'abord les articles de la même rubrique, puis les plus récents ; seulement
+ * des articles qui ont une page, jamais l'article lui-même.
+ */
+export function articlesLies<T extends ArticleListe>(courant: T, tous: T[], nombre = 3): T[] {
+  const autres = [...tous].filter((a) => a.id !== courant.id && a.data.article).sort((a, b) => a.data.ordre - b.data.ordre);
+  const rubrique = courant.data.categorie;
+  const memeRubrique = autres.filter((a) => rubrique && a.data.categorie === rubrique);
+  return [...memeRubrique, ...autres.filter((a) => !memeRubrique.includes(a))].slice(0, nombre);
+}
+
+/** Article précédent (plus ancien) et suivant (plus récent), parmi les articles qui ont une page. */
+export function voisins<T extends ArticleListe>(courant: T, tous: T[]): { precedent?: T; suivant?: T } {
+  const liste = [...tous].filter((a) => a.data.article).sort((a, b) => a.data.ordre - b.data.ordre);
+  const i = liste.findIndex((a) => a.id === courant.id);
+  return { suivant: i > 0 ? liste[i - 1] : undefined, precedent: i >= 0 && i < liste.length - 1 ? liste[i + 1] : undefined };
+}
+
+/** Article « à la une » : le plus récent coché « À la une », sinon le plus récent qui a une page et un visuel. */
+export function articleALaUne<T extends { data: { ordre: number; article?: string; image?: string; aLaUne?: boolean } }>(tous: T[]): T | undefined {
+  const tries = [...tous].sort((a, b) => a.data.ordre - b.data.ordre);
+  return tries.find((a) => a.data.aLaUne && a.data.article) ?? tries.find((a) => a.data.article && a.data.image);
+}

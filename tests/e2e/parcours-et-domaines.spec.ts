@@ -37,7 +37,9 @@ function hoteInterdit(url: string): string | undefined {
 }
 
 test.describe('Audit réseau — accès sans VPN (NF-CNV-001)', () => {
-  for (const chemin of ['/', '/programme', '/billetterie', '/infos-pratiques', '/faq']) {
+  // Actualités, page article et galeries Multimédia ajoutées le 8 décembre 2026 (liens de partage et
+  // vidéos externes : simples liens, aucune requête vers les plateformes).
+  for (const chemin of ['/', '/programme', '/billetterie', '/infos-pratiques', '/faq', '/actualites', '/actualites/changement-lieu-13-decembre', '/multimedia/galerie-photos', '/multimedia/galerie-videos', '/multimedia/galerie-audios']) {
     test(`aucune requête vers un domaine interdit sur ${chemin}`, async ({ page }) => {
       const urls = collecterRequetes(page);
       await page.goto(chemin);

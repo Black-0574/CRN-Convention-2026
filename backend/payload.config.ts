@@ -23,6 +23,11 @@ import { allowedOrigins } from './src/lib/allowed-origins';
 import { rebuildAfterChange, rebuildAfterDelete, rebuildAfterGlobalChange } from './src/lib/site-rebuild';
 import { publierAppelCandidatures } from './src/seed/appel-candidatures';
 import { publierArticlesJours1a3 } from './src/seed/articles-jours-1-3';
+import { publierDecryptageEdition1 } from './src/seed/decryptage-edition-1';
+import { reprendreSignatures } from './src/seed/reprise-articles';
+import { GalerieAudios } from './src/collections/multimedia/GalerieAudios';
+import { GaleriePhotos } from './src/collections/multimedia/GaleriePhotos';
+import { GalerieVideos, GalerieVideosFichiers } from './src/collections/multimedia/GalerieVideos';
 import { appliquerLieuDu13Decembre } from './src/seed/lieu-13-decembre';
 import { appliquerCorrectionsDu23Novembre } from './src/seed/programme-23-novembre';
 import { appliquerNomFemme2Fois } from './src/seed/nom-femme-2-fois';
@@ -130,6 +135,8 @@ export default buildConfig({
   // Menu et droits par rôle (src/lib/roles.ts) : chaque profil ne voit que ses rubriques.
   collections: [
     ...[Media, Venues, Artists, Faq, Speakers, Products, Announcements, ProgramDays].map(withSiteRebuild),
+    // Rubrique « Multimédia » (8 décembre 2026) : galeries photos, vidéos et audios du site.
+    ...[GaleriePhotos, GalerieVideos, GalerieVideosFichiers, GalerieAudios].map(withSiteRebuild),
     // Catalogue de la boutique : journalisé, et republié sur le site (pages /boutique statiques).
     ...[Categories, Plateformes, Quotas, Produits, Variantes].map(journaliser).map(withSiteRebuild),
     Commandes,
@@ -227,6 +234,18 @@ export default buildConfig({
       payload.logger.error(`Articles des jours 1 à 3 non publiés : ${(err as Error).message}`);
     }
     try {
+      // Outil de rédaction (8 décembre 2026) : signatures des articles reprises dans les champs Auteur, une fois.
+      await reprendreSignatures(payload);
+    } catch (err) {
+      payload.logger.error(`Signatures des articles non reprises : ${(err as Error).message}`);
+    }
+    try {
+      // Le Décryptage de la Convention, édition n° 1 (8 décembre 2026), publié une fois.
+      await publierDecryptageEdition1(payload);
+    } catch (err) {
+      payload.logger.error(`Décryptage n° 1 non publié : ${(err as Error).message}`);
+    }
+    try {
       // Commandes en espèces passées « payées » à la main sans billet (17 novembre 2026).
       await rattraperEncaissementsManuels(payload);
     } catch (err) {
@@ -268,6 +287,9 @@ export default buildConfig({
     prodMigrations: migrations,
   }),
   sharp,
+  // Taille maximale d’un fichier envoyé (8 décembre 2026) : au-delà, refus immédiat. Limites plus
+  // fines par type dans src/collections/multimedia (photo 15 Mo, vidéo 50 Mo, audio 30 Mo).
+  upload: { limits: { fileSize: 60 * 1024 * 1024 }, abortOnLimit: true, responseOnLimit: 'Fichier trop lourd : 60 Mo au plus.' },
   // Autorise uniquement le site public (ou le serveur de build) à appeler l'API — l'API n'est de
   // toute façon jamais appelée depuis le navigateur du visiteur (voir flux de publication).
   cors: allowedOrigins(),

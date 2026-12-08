@@ -1,3 +1,6 @@
+import { Compteur as Compteur_db29b7a3669c92e55b2fc41816a36b25 } from '../../../components/admin/Compteur'
+import { ApercuArticle as ApercuArticle_d9f0fdc39023bc110f7a72121b963b19 } from '../../../components/admin/ApercuArticle'
+import { ApercuRecherche as ApercuRecherche_d9f0fdc39023bc110f7a72121b963b19 } from '../../../components/admin/ApercuArticle'
 import { DateLibreville as DateLibreville_89efdb626ce5fe9af705397bd2780bce } from '../../../components/admin/DateLibreville'
 import { EnvoiBillets as EnvoiBillets_043cb9fbd561f6cf1821669e5dce5546 } from '../../../components/admin/EnvoiBillets'
 import { PreuvePaiement as PreuvePaiement_3c733ed592625247324f8fed7845f35d } from '../../../components/admin/PreuvePaiement'
@@ -10,6 +13,9 @@ import { RapportsFinanciers as RapportsFinanciers_e21dd0095fe2fa3ea4dc000e1d0294
 import { TableauDeBord as TableauDeBord_094e17e2e67dcd7198efc4269aecfac5 } from '../../../components/admin/TableauDeBord'
 
 export const importMap = {
+  "/components/admin/Compteur#Compteur": Compteur_db29b7a3669c92e55b2fc41816a36b25,
+  "/components/admin/ApercuArticle#ApercuArticle": ApercuArticle_d9f0fdc39023bc110f7a72121b963b19,
+  "/components/admin/ApercuArticle#ApercuRecherche": ApercuRecherche_d9f0fdc39023bc110f7a72121b963b19,
   "/components/admin/DateLibreville#DateLibreville": DateLibreville_89efdb626ce5fe9af705397bd2780bce,
   "/components/admin/EnvoiBillets#EnvoiBillets": EnvoiBillets_043cb9fbd561f6cf1821669e5dce5546,
   "/components/admin/PreuvePaiement#PreuvePaiement": PreuvePaiement_3c733ed592625247324f8fed7845f35d,

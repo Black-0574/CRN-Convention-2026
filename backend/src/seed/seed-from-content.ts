@@ -118,7 +118,7 @@ async function run(payload: Payload): Promise<boolean> {
   if (await isEmpty(payload, 'announcements')) {
     for (const an of c.announcements) {
       const meta = ANNOUNCEMENT_META[an.id] ?? { categorie: 'Convention', icone: 'newspaper' };
-      await payload.create({ collection: 'announcements', data: { ...an.data, ...meta, actif: true } as never });
+      await payload.create({ collection: 'announcements', data: { ...an.data, ...meta, actif: true, statut: 'publie' } as never });
     }
   }
 

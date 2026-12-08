@@ -25,6 +25,11 @@ export const RUBRIQUES: Record<string, Role[]> = {
   products: ['editeur'],
   settings: ['editeur'],
   media: ['editeur', 'catalogue'],
+  // Multimédia (8 décembre 2026)
+  'galerie-photos': ['editeur'],
+  'galerie-videos': ['editeur'],
+  'galerie-videos-fichiers': ['editeur'],
+  'galerie-audios': ['editeur'],
   // Boutique — catalogue
   produits: ['catalogue'],
   variantes: ['catalogue'],
@@ -53,7 +58,7 @@ export const RUBRIQUES: Record<string, Role[]> = {
 */
 
 /** Collections du site dont l'écriture était ouverte à tout compte connecté. */
-const CONTENU_DU_SITE = new Set(['speakers', 'artists', 'venues', 'announcements', 'program-days', 'faq', 'products', 'settings', 'media']);
+const CONTENU_DU_SITE = new Set(['speakers', 'artists', 'venues', 'announcements', 'program-days', 'faq', 'products', 'settings', 'media', 'galerie-photos', 'galerie-videos', 'galerie-videos-fichiers', 'galerie-audios']);
 
 export const GROUPE_SITE = 'Site de la Convention';
 

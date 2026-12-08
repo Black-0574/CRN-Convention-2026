@@ -11,6 +11,8 @@ import * as migration_20261116_140909_caisse_especes from './20261116_140909_cai
 import * as migration_20261126_195023_billets_empreintes_precedentes from './20261126_195023_billets_empreintes_precedentes';
 import * as migration_20261128_103312_paiement_code_marchand from './20261128_103312_paiement_code_marchand';
 import * as migration_20261128_182707_controle_age_entree from './20261128_182707_controle_age_entree';
+import * as migration_20261208_192650_multimedia from './20261208_192650_multimedia';
+import * as migration_20261208_200001_redaction_articles from './20261208_200001_redaction_articles';
 
 export const migrations = [
   {
@@ -76,6 +78,16 @@ export const migrations = [
   {
     up: migration_20261128_182707_controle_age_entree.up,
     down: migration_20261128_182707_controle_age_entree.down,
-    name: '20261128_182707_controle_age_entree'
+    name: '20261128_182707_controle_age_entree',
+  },
+  {
+    up: migration_20261208_192650_multimedia.up,
+    down: migration_20261208_192650_multimedia.down,
+    name: '20261208_192650_multimedia',
+  },
+  {
+    up: migration_20261208_200001_redaction_articles.up,
+    down: migration_20261208_200001_redaction_articles.down,
+    name: '20261208_200001_redaction_articles'
   },
 ];

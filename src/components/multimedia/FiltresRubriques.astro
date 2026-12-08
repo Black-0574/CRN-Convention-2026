@@ -1,0 +1,99 @@
+---
+/*
+  Filtres par rubrique d'une galerie (8 décembre 2026), sur le modèle de la page Actualités : un
+  bouton par rubrique présente ; les éléments [data-rubrique] du conteneur `cible` hors rubrique
+  sont masqués. Le nombre d'éléments affichés est annoncé aux lecteurs d'écran.
+*/
+import { libelleRubrique } from '../../lib/multimedia';
+
+interface Props {
+  rubriques: string[];
+  cible: string;
+  nom: string;
+}
+const { rubriques, cible, nom } = Astro.props;
+---
+{rubriques.length > 1 && (
+  <div class="filtres" role="group" aria-label={`Filtrer les ${nom} par rubrique`} data-filtres={cible}>
+    <button type="button" class="filtres__bouton est-actif" data-filtre="toutes" aria-pressed="true">Toutes</button>
+    {rubriques.map((r) => (
+      <button type="button" class="filtres__bouton" data-filtre={r} aria-pressed="false">{libelleRubrique(r)}</button>
+    ))}
+    <p class="sr-only" aria-live="polite" data-filtres-annonce></p>
+  </div>
+)}
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-filtres]').forEach((groupe) => {
+    const conteneur = document.getElementById(groupe.dataset.filtres ?? '');
+    const annonce = groupe.querySelector<HTMLElement>('[data-filtres-annonce]');
+    if (!conteneur) return;
+    groupe.querySelectorAll<HTMLButtonElement>('[data-filtre]').forEach((bouton) => {
+      bouton.addEventListener('click', () => {
+        const filtre = bouton.dataset.filtre ?? 'toutes';
+        groupe.querySelectorAll<HTMLButtonElement>('[data-filtre]').forEach((b) => {
+          b.classList.toggle('est-actif', b === bouton);
+          b.setAttribute('aria-pressed', String(b === bouton));
+        });
+        let visibles = 0;
+        conteneur.querySelectorAll<HTMLElement>('[data-rubrique]').forEach((el) => {
+          const montre = filtre === 'toutes' || el.dataset.rubrique === filtre;
+          el.hidden = !montre;
+          if (montre) visibles += 1;
+        });
+        if (annonce) annonce.textContent = `${visibles} élément${visibles > 1 ? 's' : ''} affiché${visibles > 1 ? 's' : ''}.`;
+        conteneur.dispatchEvent(new CustomEvent('crn:filtre'));
+      });
+    });
+  });
+</script>
+
+<style>
+  .filtres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: var(--space-3);
+  }
+
+  .filtres__bouton {
+    min-height: var(--tap-target-min);
+    padding: 0 18px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--color-border);
+    background: var(--color-bg-alt);
+    color: var(--crn-bleu-nuit);
+    font-family: var(--font-labeur);
+    font-weight: 700;
+    font-size: var(--text-s);
+    cursor: pointer;
+    transition: background-color var(--transition-standard), color var(--transition-standard), border-color var(--transition-standard);
+  }
+
+  .filtres__bouton:hover {
+    border-color: var(--crn-or);
+  }
+
+  .filtres__bouton.est-actif {
+    background: var(--crn-bleu-nuit);
+    border-color: var(--crn-bleu-nuit);
+    color: var(--crn-blanc);
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .filtres__bouton:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+</style>

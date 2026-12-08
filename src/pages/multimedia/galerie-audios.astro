@@ -1,16 +1,26 @@
 ---
-import { Image } from 'astro:assets';
+/*
+  Galerie audios (8 décembre 2026) : enregistrements de la rubrique « Multimédia › Audios » du
+  back-office, écoutés avec le lecteur natif du navigateur. Rien n'est téléchargé avant que le
+  visiteur appuie sur lecture (preload="none") ; aucune lecture automatique.
+*/
+import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Section from '../../components/shared/Section.astro';
 import PageHero from '../../components/shared/PageHero.astro';
-import imageHeros from '../../assets/images/heros/galerie-audios.webp';
 import Icon from '../../components/shared/Icon.astro';
-import imageAttente from '../../assets/images/accueil/galeries-attente.webp';
+import AttenteGalerie from '../../components/multimedia/AttenteGalerie.astro';
+import FiltresRubriques from '../../components/multimedia/FiltresRubriques.astro';
+import imageHeros from '../../assets/images/heros/galerie-audios.webp';
+import { dateGalerie, libelleRubrique, rubriquesPresentes, trierGalerie } from '../../lib/multimedia';
+
+const audios = trierGalerie(await getCollection('galerieAudios'));
+const rubriques = rubriquesPresentes(audios.map((a) => a.data));
 ---
 
 <BaseLayout
   title="Galerie audios"
-  description="Les enregistrements audio de la Convention CRN 2026 seront publiés ici après l'évènement."
+  description="Les enregistrements audio de la Convention CRN 2026 : enseignements, prédications et temps forts."
 >
   <PageHero
     eyebrow="Multimédia"
@@ -20,65 +30,116 @@ import imageAttente from '../../assets/images/accueil/galeries-attente.webp';
   />
 
   <Section tone="default" ariaLabel="Galerie audios">
-    <div class="placeholder" data-reveal>
-      <!-- M-01 : état d’attente des galeries, image décorative. -->
-      <div class="placeholder__visuel">
-        <Image src={imageAttente} alt="" widths={[400, 640, 900]} sizes="(min-width: 768px) 600px, 92vw" loading="lazy" />
-      </div>
-      <span class="placeholder__icon"><Icon name="music" size={28} /></span>
-      <p>
-        Les enregistrements audio de la Convention CRN 2026 (enseignements, messages) seront publiés
-        sur cette page après l'évènement (6 – 13 décembre 2026).
-      </p>
-    </div>
+    {audios.length === 0 ? (
+      <AttenteGalerie
+        icone="music"
+        texte="Les enregistrements audio de la Convention CRN 2026 (enseignements, messages) seront publiés sur cette page au fil de l’évènement (6 – 13 décembre 2026)."
+      />
+    ) : (
+      <>
+        <FiltresRubriques rubriques={rubriques} cible="liste-audios" nom="enregistrements" />
+        <ul class="liste" id="liste-audios">
+          {audios.map((a) => (
+            <li class="piste" data-rubrique={a.data.rubrique}>
+              <span class="piste__icone" aria-hidden="true"><Icon name="music" size={24} /></span>
+              <div class="piste__corps">
+                <p class="piste__infos">
+                  {libelleRubrique(a.data.rubrique)} · {dateGalerie(a.data.date)}{a.data.duree && ` · ${a.data.duree}`}
+                </p>
+                <h2 class="piste__titre">{a.data.titre}</h2>
+                {a.data.intervenants.length > 0 && <p class="piste__intervenants">{a.data.intervenants.join(', ')}</p>}
+                {a.data.description && <p class="piste__description">{a.data.description}</p>}
+                <audio class="piste__lecteur" controls preload="none" aria-label={`Écouter : ${a.data.titre}`}>
+                  <source src={a.data.fichier} type={a.data.type ?? 'audio/mpeg'} />
+                  Votre navigateur ne lit pas l’audio : <a href={a.data.fichier}>télécharger l’enregistrement</a>.
+                </audio>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </>
+    )}
   </Section>
 </BaseLayout>
 
+<script>
+  // Un seul enregistrement à la fois : lancer une piste met les autres en pause.
+  const lecteurs = [...document.querySelectorAll<HTMLAudioElement>('.piste__lecteur')];
+  lecteurs.forEach((l) =>
+    l.addEventListener('play', () => lecteurs.forEach((autre) => autre !== l && autre.pause())),
+  );
+</script>
+
 <style>
-  .placeholder__visuel {
-    align-self: stretch;
-    aspect-ratio: 16 / 9;
-    margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) 0;
-    overflow: hidden;
-    border-radius: var(--radius-card) var(--radius-card) 0 0;
-    border-bottom: 2px solid var(--crn-or);
-  }
-
-  .placeholder__visuel img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .placeholder {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
+  .liste {
+    display: grid;
     gap: var(--space-2);
-    max-width: 60ch;
+    max-width: 860px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .piste {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--space-2);
     padding: var(--space-3);
-    background: var(--color-bg-alt);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
-    border-top: 3px solid var(--crn-or);
+    border-left: 4px solid var(--crn-or);
+    border-radius: var(--radius-card-sm);
+    background: var(--color-bg-alt);
     box-shadow: var(--shadow-card);
   }
 
-  .placeholder__icon {
+  .piste__icone {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 64px;
-    height: 64px;
+    width: 52px;
+    height: 52px;
     border-radius: 50%;
-    background: var(--crn-creme);
-    border: 1.5px solid var(--crn-or);
-    color: var(--crn-bleu-nuit);
+    background: var(--crn-bleu-nuit);
+    color: var(--crn-blanc);
   }
 
-  .placeholder p {
+  .piste__corps {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .piste__infos,
+  .piste__intervenants,
+  .piste__description {
     margin: 0;
     color: var(--color-text-muted);
+    font-size: var(--text-s);
+  }
+
+  .piste__infos {
+    font-weight: 700;
+  }
+
+  .piste__titre {
+    margin: 0;
+    font-size: var(--text-h4-mobile);
+    line-height: 1.25;
+  }
+
+  .piste__intervenants {
+    color: var(--crn-bleu-nuit);
+    font-weight: 700;
+  }
+
+  .piste__lecteur {
+    width: 100%;
+    margin-top: 6px;
+  }
+
+  @media (max-width: 480px) {
+    .piste {
+      grid-template-columns: 1fr;
+    }
   }
 </style>
