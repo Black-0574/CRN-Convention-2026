@@ -16,7 +16,9 @@ describe('appel à candidatures — équipe médias', () => {
     expect(a.titre).toBe(APPEL_CANDIDATURES.titre);
     expect(a.article).toBe(APPEL_CANDIDATURES.article);
     for (const f of [a.image, a.vignette]) expect(existsSync(path.join(root, 'public', f))).toBe(true);
-    expect(existsSync(path.join(root, 'backend', 'public', 'actualites', APPEL_CANDIDATURES.visuel))).toBe(true);
+    // Visuel devenu facultatif pour les annonces (articles des jours 1 à 3, 8 décembre 2026), mais présent ici.
+    expect(APPEL_CANDIDATURES.visuel).toBeTruthy();
+    expect(existsSync(path.join(root, 'backend', 'public', 'actualites', APPEL_CANDIDATURES.visuel ?? ''))).toBe(true);
     for (const f of (await readdir(path.join(root, 'src', 'content', 'announcements'))).filter((x) => x !== `${APPEL_CANDIDATURES.slug}.json`)) {
       expect((await lire(f)).ordre).toBeGreaterThan(a.ordre);
     }
