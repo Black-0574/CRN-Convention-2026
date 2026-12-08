@@ -20,16 +20,16 @@ export interface AnnonceAPublier {
   categorie: string;
   icone: string;
   article: string;
-  /** Fichier de public/actualites/ (WebP). */
-  visuel: string;
-  imageAlt: string;
+  /** Fichier de public/actualites/ (WebP) ; facultatif (articles des jours 1 à 3 : visuels ajoutés ensuite). */
+  visuel?: string;
+  imageAlt?: string;
 }
 
 export async function publierAnnonceUneFois(payload: Payload, a: AnnonceAPublier): Promise<boolean> {
   const existe = await payload.count({ collection: 'announcements', where: { slug: { equals: a.slug } } });
   if (existe.totalDocs) return false;
   let image: number | undefined;
-  try {
+  if (a.visuel) try {
     const data = await readFile(path.join(process.cwd(), 'public', 'actualites', a.visuel));
     const media = await payload.create({
       collection: 'media',

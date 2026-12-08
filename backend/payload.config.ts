@@ -22,6 +22,7 @@ import { migrations } from './src/migrations';
 import { allowedOrigins } from './src/lib/allowed-origins';
 import { rebuildAfterChange, rebuildAfterDelete, rebuildAfterGlobalChange } from './src/lib/site-rebuild';
 import { publierAppelCandidatures } from './src/seed/appel-candidatures';
+import { publierArticlesJours1a3 } from './src/seed/articles-jours-1-3';
 import { appliquerLieuDu13Decembre } from './src/seed/lieu-13-decembre';
 import { appliquerCorrectionsDu23Novembre } from './src/seed/programme-23-novembre';
 import { appliquerNomFemme2Fois } from './src/seed/nom-femme-2-fois';
@@ -218,6 +219,12 @@ export default buildConfig({
       await publierAppelCandidatures(payload);
     } catch (err) {
       payload.logger.error(`Appel à candidatures non publié : ${(err as Error).message}`);
+    }
+    try {
+      // Articles des jours 1 à 3 de la Convention (pôle média, 8 décembre 2026), publiés une fois.
+      await publierArticlesJours1a3(payload);
+    } catch (err) {
+      payload.logger.error(`Articles des jours 1 à 3 non publiés : ${(err as Error).message}`);
     }
     try {
       // Commandes en espèces passées « payées » à la main sans billet (17 novembre 2026).
